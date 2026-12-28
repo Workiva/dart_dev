@@ -1,9 +1,10 @@
 @TestOn('vm')
+library;
+
 import 'package:args/args.dart';
 import 'package:args/command_runner.dart';
 import 'package:dart_dev/src/dart_dev_tool.dart';
 import 'package:dart_dev/src/tools/webdev_serve_tool.dart';
-import 'package:dart_dev/src/utils/dart_semver_version.dart';
 import 'package:dart_dev/src/utils/executables.dart' as exe;
 import 'package:io/ansi.dart';
 import 'package:io/io.dart';
@@ -169,7 +170,7 @@ void main() {
       pubCacheWithWebdev = TempPubCache();
       globalActivate(
         'webdev',
-        '^${dartSemverVersion.major}.0.0',
+        webdevVersionConstraint,
         environment: pubCacheWithWebdev.envOverride,
       );
 
@@ -215,34 +216,31 @@ void main() {
       );
     });
 
-    test(
-      'returns config exit code and logs if webdev is not globally activate',
-      () {
-        overrideAnsiOutput(false, () {
-          expect(
-            Logger.root.onRecord,
-            emitsThrough(
-              severeLogOf(
-                allOf(
-                  contains('webdev serve could not run'),
-                  contains(
-                    'dart pub global activate webdev ^${dartSemverVersion.major}.0.0',
-                  ),
+    test('returns config exit code and logs if webdev is not globally activate', () {
+      overrideAnsiOutput(false, () {
+        expect(
+          Logger.root.onRecord,
+          emitsThrough(
+            severeLogOf(
+              allOf(
+                contains('webdev serve could not run'),
+                contains(
+                  "dart pub global activate webdev '$webdevVersionConstraint'",
                 ),
               ),
             ),
-          );
+          ),
+        );
 
-          expect(
-            buildExecution(
-              DevToolExecutionContext(),
-              environment: pubCacheWithoutWebdev.envOverride,
-            ).exitCode,
-            ExitCode.config.code,
-          );
-        });
-      },
-    );
+        expect(
+          buildExecution(
+            DevToolExecutionContext(),
+            environment: pubCacheWithoutWebdev.envOverride,
+          ).exitCode,
+          ExitCode.config.code,
+        );
+      });
+    });
 
     group('returns a WebdevServeExecution', () {
       test('(default)', () {
